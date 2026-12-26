@@ -1,0 +1,252 @@
+ontology: tactical-all-source-twin
+version: "1.0.0"
+classification_scheme:
+  levels:
+    - name: UNCLASSIFIED
+      rank: 0
+    - name: RESTRICTED
+      rank: 1
+    - name: SECRET
+      rank: 2
+    - name: TOP_SECRET
+      rank: 3
+  compartments:
+    - OPS
+    - SIGINT
+    - IMINT
+    - LOGISTICS
+  propagation_rule: least_upper_bound
+
+bitemporal:
+  enabled: true
+  valid_time_fields: [valid_from, valid_to]
+  transaction_time_fields: [recorded_at, superseded_at]
+
+lineage:
+  standard: openlineage
+  immutable_raw_store: true
+  required_fields:
+    - source_ids
+    - pipeline_version
+    - derived_marking
+    - recorded_at
+
+entity_resolution:
+  reversible_merge: true
+  method: fellegi_sunter_with_blocking
+  blocking_keys:
+    - h3_cell_res6
+    - time_bucket_15m
+    - normalized_callsign_prefix
+  thresholds:
+    auto_merge: 0.92
+    human_review: 0.65
+  unmerge_propagates_recalculation: true
+
+objects:
+  - name: Asset
+    primary_key: asset_id
+    description: Operasyonel veya lojistik izlenen varlık (gemi, araç, hava aracı, konvoy)
+    default_marking:
+      classification: RESTRICTED
+      compartments: [OPS]
+    properties:
+      asset_id:
+        type: string
+        required: true
+      name:
+        type: string
+        required: true
+      domain:
+        type: enum
+        values: [MARITIME, AIR, LAND]
+      status:
+        type: enum
+        values: [IDLE, EN_ROUTE, REROUTED, MAINTENANCE, OFFLINE]
+      last_known_region:
+        type: string
+      precise_coords:
+        type: geopoint
+        security_marking:
+          classification: SECRET
+          compartments: [OPS, SIGINT]
+      threat_assessment:
+        type: string
+        security_marking:
+          classification: SECRET
+          compartments: [OPS]
+
+  - name: SensorNode
+    primary_key: sensor_id
+    description: Uydu, İHA veya yer/deniz konuşlu algılayıcı düğüm
+    default_marking:
+      classification: RESTRICTED
+      compartments: [OPS]
+    properties:
+      sensor_id:
+        type: string
+        required: true
+      modality:
+        type: enum
+        values: [EO, SAR, RF, AIS, ADSB, ACOUSTIC]
+      status:
+        type: enum
+        values: [ACTIVE, TASKED, DEGRADED, OFFLINE]
+      coverage_radius_km:
+        type: float
+      exact_orbital_ephemeris:
+        type: string
+        security_marking:
+          classification: SECRET
+          compartments: [IMINT]
+
+  - name: Observation
+    primary_key: observation_id
+    description: Tekil kaynaktan gelen ham ve değiştirilemez gözlem kaydı
+    default_marking:
+      classification: UNCLASSIFIED
+      compartments: []
+    properties:
+      observation_id:
+        type: string
+        required: true
+      source_type:
+        type: enum
+        values: [OSINT, SIGINT, IMINT, HUMINT, FININT]
+      confidence:
+        type: float
+        min: 0.0
+        max: 1.0
+      observed_at:
+        type: datetime
+        required: true
+      payload_summary:
+        type: string
+
+  - name: Mission
+    primary_key: mission_id
+    description: Tanımlı operasyonel görev ve kaynak ataması
+    default_marking:
+      classification: SECRET
+      compartments: [OPS]
+    properties:
+      mission_id:
+        type: string
+        required: true
+      title:
+        type: string
+        required: true
+      priority:
+        type: enum
+        values: [LOW, MEDIUM, HIGH, CRITICAL]
+      state:
+        type: enum
+        values: [PLANNED, ACTIVE, SUSPENDED, COMPLETED]
+
+  - name: SupplyOrder
+    primary_key: order_id
+    description: Varlık ve görev destek tedarik emri
+    default_marking:
+      classification: RESTRICTED
+      compartments: [LOGISTICS]
+    properties:
+      order_id:
+        type: string
+        required: true
+      item_code:
+        type: string
+        required: true
+      quantity:
+        type: integer
+        min: 1
+      eta_hours:
+        type: float
+      status:
+        type: enum
+        values: [REQUESTED, DISPATCHED, IN_TRANSIT, DELIVERED, HOLD]
+
+links:
+  - name: tracked_by
+    from: Asset
+    to: SensorNode
+    cardinality: many-to-many
+    default_marking:
+      classification: RESTRICTED
+      compartments: [OPS]
+
+  - name: corroborated_by
+    from: Asset
+    to: Observation
+    cardinality: one-to-many
+    default_marking:
+      classification: RESTRICTED
+      compartments: [OPS]
+
+  - name: assigned_to
+    from: Asset
+    to: Mission
+    cardinality: many-to-many
+    default_marking:
+      classification: SECRET
+      compartments: [OPS]
+
+  - name: requires_part
+    from: Asset
+    to: SupplyOrder
+    cardinality: many-to-many
+    default_marking:
+      classification: RESTRICTED
+      compartments: [LOGISTICS]
+
+actions:
+  - name: reroute_asset
+    target_object: Asset
+    description: Varlığın aktif rotasını ve hedef bölgesini günceller
+    allowed_proposer_roles: [analyst, planner, commander]
+    allowed_approver_roles: [commander]
+    requires_human_approval: true
+    separation_of_duties: true
+    requires_simulation: true
+    audit_log: mandatory
+    parameters:
+      new_region:
+        type: string
+        required: true
+      justification:
+        type: string
+        required: true
+
+  - name: task_sensor
+    target_object: SensorNode
+    description: Tipping & cueing kapsamında sensörü yeni hedef bölgesine yönlendirir
+    allowed_proposer_roles: [analyst, sensor_operator, commander]
+    allowed_approver_roles: [sensor_operator, commander]
+    requires_human_approval: true
+    separation_of_duties: false
+    requires_simulation: true
+    audit_log: mandatory
+    parameters:
+      target_region:
+        type: string
+        required: true
+      window_minutes:
+        type: integer
+        min: 5
+        max: 240
+      priority:
+        type: enum
+        values: [NORMAL, HIGH, URGENT]
+
+  - name: update_order_priority
+    target_object: SupplyOrder
+    description: Tedarik emrinin teslimat durumunu veya önceliğini günceller
+    allowed_proposer_roles: [logistics_officer, planner, commander]
+    allowed_approver_roles: [logistics_officer, commander]
+    requires_human_approval: false
+    separation_of_duties: false
+    requires_simulation: false
+    audit_log: mandatory
+    parameters:
+      new_status:
+        type: enum
+        values: [REQUESTED, DISPATCHED, IN_TRANSIT, DELIVERED, HOLD]
