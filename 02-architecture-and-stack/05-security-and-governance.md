@@ -2,6 +2,8 @@
 
 > **Özet:** İstihbarat mühendisliğinde güvenlik sonradan eklenen bir ağ duvarı (*perimeter firewall*) değildir; her veri hücresine, her graf kenarına ve her yapay zekâ araç çağrısına gömülü **matematiksel bir değişmez (*invariant*)** olmalıdır.
 
+![Zero-Trust ABAC kafesi ve SHA-256 denetim izi](../assets/images/zero-trust-abac-lattice.svg)
+
 ---
 
 ## 1. Sıfır Güven (*Zero-Trust*) İlkeleri

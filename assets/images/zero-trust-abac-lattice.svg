@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Zero-Trust ABAC lattice and SHA-256 audit chain diagram">
+  <defs>
+    <linearGradient id="bgS" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="100%" stop-color="#0B1324"/>
+    </linearGradient>
+    <linearGradient id="prismGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.32"/>
+      <stop offset="35%" stop-color="#F59E0B" stop-opacity="0.28"/>
+      <stop offset="68%" stop-color="#00F0FF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.22"/>
+    </linearGradient>
+    <pattern id="gridS" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#1E293B" stroke-width="0.6" stroke-opacity="0.4"/>
+    </pattern>
+    <filter id="glowS" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="640" rx="18" fill="url(#bgS)"/>
+  <rect width="1280" height="640" rx="18" fill="url(#gridS)"/>
+  <rect x="14" y="14" width="1252" height="612" rx="14" fill="none" stroke="#1E293B" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="52" y="56" fill="#10B981" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2.4">ZERO-TRUST &amp; MANDATORY ACCESS CONTROL</text>
+  <text x="52" y="88" fill="#F1F5F9" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="27" font-weight="800">ABAC Lattice, LUB Propagation &amp; Cell-Level Redaction</text>
+
+  <!-- LEFT: Incoming Multi-Source Observations -->
+  <text x="64" y="144" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" letter-spacing="1.4">INCOMING SOURCES</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="11.5">
+    <rect x="64" y="164" width="248" height="64" rx="10" fill="#0E172A" stroke="#64748B" stroke-width="1.2"/>
+    <text x="82" y="190" fill="#CBD5E1" font-weight="700">OSINT PORT RECORD</text>
+    <text x="82" y="212" fill="#94A3B8">UNCLASSIFIED · { }</text>
+
+    <rect x="64" y="250" width="248" height="64" rx="10" fill="#0B1B2E" stroke="#00F0FF" stroke-opacity="0.7" stroke-width="1.2"/>
+    <text x="82" y="276" fill="#7DEFFF" font-weight="700">AIS TELEMETRY FEED</text>
+    <text x="82" y="298" fill="#94A3B8">RESTRICTED · { OPS }</text>
+
+    <rect x="64" y="336" width="248" height="64" rx="10" fill="#211809" stroke="#F59E0B" stroke-opacity="0.75" stroke-width="1.2"/>
+    <text x="82" y="362" fill="#FCD34D" font-weight="700">SIGINT / RF INTERCEPT</text>
+    <text x="82" y="384" fill="#94A3B8">SECRET · { OPS, SIGINT }</text>
+
+    <rect x="64" y="422" width="248" height="64" rx="10" fill="#092119" stroke="#10B981" stroke-opacity="0.8" stroke-width="1.2"/>
+    <text x="82" y="448" fill="#6EE7B7" font-weight="700">SAR / IMINT TASKING</text>
+    <text x="82" y="470" fill="#94A3B8">TOP_SECRET · { IMINT }</text>
+  </g>
+
+  <!-- Connector beams into prism -->
+  <g stroke-width="2" fill="none" opacity="0.75">
+    <path d="M 312 196 C 365 196, 365 446, 420 446" stroke="#64748B"/>
+    <path d="M 312 282 C 365 282, 365 362, 420 362" stroke="#00F0FF"/>
+    <path d="M 312 368 C 365 368, 365 278, 420 278" stroke="#F59E0B"/>
+    <path d="M 312 454 C 365 454, 365 194, 420 194" stroke="#10B981"/>
+  </g>
+
+  <!-- CENTER: LUB Classification Lattice Prism -->
+  <text x="556" y="144" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" text-anchor="middle" letter-spacing="1.4">OPA / LUB POLICY LATTICE</text>
+  <rect x="420" y="156" width="272" height="338" rx="16" fill="url(#prismGrad)" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
+
+  <!-- 4 Tiers inside lattice -->
+  <g font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">
+    <rect x="438" y="174" width="236" height="60" rx="9" fill="#062118" fill-opacity="0.9" stroke="#10B981" stroke-width="1.5"/>
+    <text x="458" y="200" fill="#6EE7B7">TIER 3 · TOP_SECRET</text>
+    <text x="458" y="220" fill="#94A3B8" font-size="10.5" font-weight="400">rank=3 · { OPS, SIGINT, IMINT }</text>
+
+    <rect x="438" y="256" width="236" height="60" rx="9" fill="#211708" fill-opacity="0.9" stroke="#F59E0B" stroke-width="1.5"/>
+    <text x="458" y="282" fill="#FCD34D">TIER 2 · SECRET</text>
+    <text x="458" y="302" fill="#94A3B8" font-size="10.5" font-weight="400">rank=2 · { OPS, SIGINT }</text>
+
+    <rect x="438" y="338" width="236" height="60" rx="9" fill="#072133" fill-opacity="0.9" stroke="#00F0FF" stroke-width="1.5"/>
+    <text x="458" y="364" fill="#7DEFFF">TIER 1 · RESTRICTED</text>
+    <text x="458" y="384" fill="#94A3B8" font-size="10.5" font-weight="400">rank=1 · { OPS }</text>
+
+    <rect x="438" y="420" width="236" height="58" rx="9" fill="#0F172A" fill-opacity="0.9" stroke="#64748B" stroke-width="1.4"/>
+    <text x="458" y="445" fill="#CBD5E1">TIER 0 · UNCLASSIFIED</text>
+    <text x="458" y="464" fill="#94A3B8" font-size="10.5" font-weight="400">rank=0 · { } (public)</text>
+  </g>
+  <!-- Lock icon on right edge of Tier 2 -->
+  <g transform="translate(652,276)">
+    <rect x="-7" y="0" width="14" height="11" rx="2" fill="#F59E0B"/>
+    <path d="M -4 0 L -4 -4 A 4 4 0 0 1 4 -4 L 4 0" fill="none" stroke="#FCD34D" stroke-width="2"/>
+  </g>
+  <!-- No silent downgrade badge -->
+  <rect x="448" y="502" width="216" height="24" rx="12" fill="#0D1729" stroke="#10B981" stroke-opacity="0.5"/>
+  <text x="556" y="518" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="10" font-weight="700" text-anchor="middle" letter-spacing="0.8">LUB = max(cls), union(comp)</text>
+
+  <!-- Connector beams to right comparison views -->
+  <path d="M 692 286 C 740 286, 740 246, 782 246" fill="none" stroke="#10B981" stroke-width="2"/>
+  <path d="M 692 368 C 740 368, 740 404, 782 404" fill="none" stroke="#00F0FF" stroke-width="2"/>
+
+  <!-- RIGHT TOP: Authorized Commander View -->
+  <rect x="782" y="156" width="434" height="162" rx="12" fill="#0B1921" stroke="#10B981" stroke-width="1.4"/>
+  <rect x="782" y="156" width="434" height="34" rx="12" fill="#092B22"/>
+  <text x="802" y="178" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">✓ AUTHORIZED · SECRET {OPS, SIGINT}</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="12">
+    <text x="802" y="216" fill="#94A3B8">asset_id:</text><text x="960" y="216" fill="#E2E8F0">"asset-kuzey-1"</text>
+    <text x="802" y="242" fill="#94A3B8">status:</text><text x="960" y="242" fill="#6EE7B7">"EN_ROUTE"</text>
+    <text x="802" y="268" fill="#94A3B8">precise_coords:</text><text x="960" y="268" fill="#7DEFFF">[41.21, 39.84]</text>
+    <text x="802" y="294" fill="#94A3B8">graph_edges:</text><text x="960" y="294" fill="#FCD34D">2 visible (incl. Mission)</text>
+  </g>
+
+  <!-- RIGHT BOTTOM: Restricted Analyst View -->
+  <rect x="782" y="336" width="434" height="162" rx="12" fill="#0D1628" stroke="#00F0FF" stroke-opacity="0.7" stroke-width="1.4"/>
+  <rect x="782" y="336" width="434" height="34" rx="12" fill="#0A2438"/>
+  <text x="802" y="358" fill="#7DEFFF" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">⛨ SCOPED · RESTRICTED {OPS}</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="12">
+    <text x="802" y="396" fill="#94A3B8">asset_id:</text><text x="960" y="396" fill="#E2E8F0">"asset-kuzey-1"</text>
+    <text x="802" y="422" fill="#94A3B8">status:</text><text x="960" y="422" fill="#7DEFFF">"EN_ROUTE"</text>
+    <text x="802" y="448" fill="#94A3B8">precise_coords:</text>
+    <rect x="956" y="434" width="128" height="20" rx="4" fill="#3B1219" stroke="#F43F5E" stroke-width="1"/>
+    <text x="1020" y="448" fill="#FDA4AF" font-size="11" font-weight="700" text-anchor="middle">[REDACTED]</text>
+    <text x="802" y="474" fill="#94A3B8">graph_edges:</text><text x="960" y="474" fill="#CBD5E1">1 visible (secret hidden)</text>
+  </g>
+
+  <!-- BOTTOM: SHA-256 TAMPER-EVIDENT AUDIT CHAIN -->
+  <text x="64" y="544" fill="#FCD34D" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6">SHA-256 TAMPER-EVIDENT AUDIT CHAIN</text>
+  <g transform="translate(64,556)" font-family="ui-monospace, Consolas, monospace" font-size="10.5">
+    <rect x="0" y="0" width="248" height="44" rx="8" fill="#0E172A" stroke="#F59E0B" stroke-width="1.2"/>
+    <text x="14" y="19" fill="#FCD34D" font-weight="700">H0 · ENTITY_MERGED</text>
+    <text x="14" y="34" fill="#64748B">hash: 9f4c...a81e (genesis)</text>
+
+    <line x1="248" y1="22" x2="296" y2="22" stroke="#F59E0B" stroke-width="2" filter="url(#glowS)"/>
+    <polygon points="296,17 306,22 296,27" fill="#F59E0B"/>
+
+    <rect x="306" y="0" width="248" height="44" rx="8" fill="#0E172A" stroke="#00F0FF" stroke-width="1.2"/>
+    <text x="320" y="19" fill="#7DEFFF" font-weight="700">H1 · OBJECT_READ</text>
+    <text x="320" y="34" fill="#64748B">prev: H0 · redacted=[coords]</text>
+
+    <line x1="554" y1="22" x2="602" y2="22" stroke="#00F0FF" stroke-width="2" filter="url(#glowS)"/>
+    <polygon points="602,17 612,22 602,27" fill="#00F0FF"/>
+
+    <rect x="612" y="0" width="248" height="44" rx="8" fill="#0E172A" stroke="#38BDF8" stroke-width="1.2"/>
+    <text x="626" y="19" fill="#93C5FD" font-weight="700">H2 · ACTION_PROPOSED</text>
+    <text x="626" y="34" fill="#64748B">prev: H1 · HITL_REQUIRED</text>
+
+    <line x1="860" y1="22" x2="908" y2="22" stroke="#10B981" stroke-width="2" filter="url(#glowS)"/>
+    <polygon points="908,17 918,22 908,27" fill="#10B981"/>
+
+    <rect x="918" y="0" width="234" height="44" rx="8" fill="#092119" stroke="#10B981" stroke-width="1.4"/>
+    <text x="932" y="19" fill="#6EE7B7" font-weight="700">H3 · ACTION_EXECUTED</text>
+    <text x="932" y="34" fill="#64748B">prev: H2 · integrity=TRUE</text>
+  </g>
+</svg>

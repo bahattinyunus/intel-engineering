@@ -2,6 +2,8 @@
 
 > **Özet:** Geleneksel veri ambarları veriyi yalnızca okur; **Ontoloji Katmanı** ise dağınık tabloları kurumun ve sahanın **canlı dijital ikizine** çevirerek hem anlamsal anlamayı (*semantic*) hem de kurallı durum değişimini (*kinetic*) tek modelde birleştirir.
 
+![3 katmanlı semantik ve kinetik istihbarat mimarisi](../assets/images/three-layer-architecture.svg)
+
 ---
 
 ## 1. Dört Çekirdek Primitif

@@ -2,6 +2,8 @@
 
 > **Özet:** Yeni nesil istihbarat mimarilerinde sensörler artık pasif veri kayıt cihazları değildir. Uydu (EO/SAR/RF), İHA ve yer/deniz düğümleri **uçta çıkarım** ve **dinamik görevlendirme (*tipping & cueing*)** ile birbirini besleyen dağıtık bir ağ oluşturur.
 
+![Otonom çok katmanlı sensör ağı ve Tipping & Cueing](../assets/images/autonomous-sensor-grid.svg)
+
 ---
 
 ## 1. Çok Katmanlı Sensör Mimarisi ve *Tipping & Cueing*

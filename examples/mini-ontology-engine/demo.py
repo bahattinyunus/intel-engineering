@@ -1,4 +1,4 @@
-"""`mini-ontology-engine` için 5 aşamalı uçtan uca senaryo demosu."""
+"""`mini-ontology-engine` için 6 aşamalı uçtan uca senaryo demosu."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-# Doğrudan çalıştırıldığında aynı klasördeki engine modülünü bul
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine import (  # noqa: E402
@@ -31,7 +30,6 @@ def main() -> None:
     engine = OntologyEngine()
     gateway = MCPToolGateway(engine)
 
-    # Kullanıcı bağlamları
     data_eng = UserContext(
         user_id="eng-01",
         role="analyst",
@@ -92,6 +90,7 @@ def main() -> None:
         observations=[obs_osint, obs_sigint],
         match_score=0.97,
     )
+    initial_recorded_at = merged_asset.recorded_at
     engine.add_object(merged_asset)
     engine.add_object(
         OntologyObject(
@@ -197,6 +196,28 @@ def main() -> None:
     print(f"Toplam Denetim Kaydı : {len(engine.audit.entries)}")
     print(f"Zincir Bütünlüğü     : {engine.audit.verify_integrity()}")
     print(f"Son Kayıt Özeti      : {engine.audit.entries[-1].entry_hash[:24]}...")
+
+    # 6. Çift-zamanlı `as_of` sorgusu ve geri alınabilir `unmerge`
+    _banner("6) Çift-Zamanlı As-Of Sorgusu ve Geri Alınabilir Unmerge")
+    past_view = gateway.invoke_tool(
+        commander,
+        "get_object_as_of",
+        {"object_id": "asset-kuzey-1", "as_of_iso": initial_recorded_at},
+    )
+    print(
+        f"İlk Anlık Görüntü (v{past_view['data']['version']}) Durumu: "
+        f"{past_view['data']['properties']['status']} / "
+        f"{past_view['data']['properties']['last_known_region']}"
+    )
+    restored = engine.resolver.unmerge(
+        commander, merge_decision.merge_id, reason="Analist manuel inceleme ayrımı"
+    )
+    print(
+        f"Unmerge Sonrası Geri Dönen Ham Gözlemler: {[o.object_id for o in restored]}"
+    )
+    print(
+        f"Güncel Zincir Bütünlüğü (Unmerge Dahil) : {engine.audit.verify_integrity()}"
+    )
 
 
 if __name__ == "__main__":

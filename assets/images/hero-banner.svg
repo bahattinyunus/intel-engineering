@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="1280" height="520" role="img" aria-label="intel-engineering hero banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="50%" stop-color="#070B14"/>
+      <stop offset="100%" stop-color="#0B1222"/>
+    </linearGradient>
+    <radialGradient id="cyanGlow" cx="22%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#00F0FF" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldGlow" cx="80%" cy="46%" r="40%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.20"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amberGlow" cx="50%" cy="95%" r="45%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2F8FF"/>
+      <stop offset="48%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E172A" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#080E1C" stop-opacity="0.90"/>
+    </linearGradient>
+    <linearGradient id="cardBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="streamCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#00F0FF" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="streamAmber" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.6" stroke-opacity="0.45"/>
+    </pattern>
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowStrong" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="520" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1280" height="520" rx="18" fill="url(#grid)"/>
+  <rect width="1280" height="520" rx="18" fill="url(#cyanGlow)"/>
+  <rect width="1280" height="520" rx="18" fill="url(#emeraldGlow)"/>
+  <rect width="1280" height="520" rx="18" fill="url(#amberGlow)"/>
+
+  <!-- Subtle outer frame -->
+  <rect x="14" y="14" width="1252" height="492" rx="14" fill="none" stroke="#1E293B" stroke-width="1"/>
+  <path d="M 14 48 L 14 28 Q 14 14 28 14 L 58 14" fill="none" stroke="#00F0FF" stroke-width="2" stroke-opacity="0.7"/>
+  <path d="M 1222 14 L 1252 14 Q 1266 14 1266 28 L 1266 48" fill="none" stroke="#10B981" stroke-width="2" stroke-opacity="0.7"/>
+  <path d="M 14 472 L 14 492 Q 14 506 28 506 L 58 506" fill="none" stroke="#F59E0B" stroke-width="2" stroke-opacity="0.7"/>
+  <path d="M 1222 506 L 1252 506 Q 1266 506 1266 492 L 1266 472" fill="none" stroke="#00F0FF" stroke-width="2" stroke-opacity="0.7"/>
+
+  <!-- Left geospatial wireframe globe + orbital arcs -->
+  <g transform="translate(175,260)" opacity="0.78">
+    <circle r="158" fill="none" stroke="#00F0FF" stroke-width="1.2" stroke-opacity="0.28"/>
+    <circle r="126" fill="none" stroke="#00F0FF" stroke-width="0.7" stroke-opacity="0.18" stroke-dasharray="4 6"/>
+    <ellipse rx="158" ry="62" fill="none" stroke="#00F0FF" stroke-width="0.9" stroke-opacity="0.22"/>
+    <ellipse rx="158" ry="110" fill="none" stroke="#00F0FF" stroke-width="0.8" stroke-opacity="0.18"/>
+    <ellipse rx="68" ry="158" fill="none" stroke="#00F0FF" stroke-width="0.9" stroke-opacity="0.22"/>
+    <ellipse rx="116" ry="158" fill="none" stroke="#00F0FF" stroke-width="0.8" stroke-opacity="0.16"/>
+    <ellipse rx="205" ry="68" transform="rotate(-24)" fill="none" stroke="#F59E0B" stroke-width="1.2" stroke-opacity="0.45" stroke-dasharray="8 6"/>
+    <ellipse rx="192" ry="52" transform="rotate(32)" fill="none" stroke="#10B981" stroke-width="1.0" stroke-opacity="0.38"/>
+    <!-- Sensor nodes on globe -->
+    <circle cx="-62" cy="-58" r="5" fill="#00F0FF" filter="url(#glowSoft)"/>
+    <circle cx="48" cy="-84" r="4" fill="#10B981" filter="url(#glowSoft)"/>
+    <circle cx="88" cy="24" r="5.5" fill="#F59E0B" filter="url(#glowSoft)"/>
+    <circle cx="-38" cy="72" r="4" fill="#00F0FF" filter="url(#glowSoft)"/>
+    <circle cx="-112" cy="18" r="3.5" fill="#38BDF8"/>
+    <circle cx="14" cy="12" r="6" fill="#070B14" stroke="#00F0FF" stroke-width="2" filter="url(#glowSoft)"/>
+    <!-- Links -->
+    <line x1="-62" y1="-58" x2="14" y2="12" stroke="#00F0FF" stroke-width="1.2" stroke-opacity="0.65"/>
+    <line x1="48" y1="-84" x2="14" y2="12" stroke="#10B981" stroke-width="1.2" stroke-opacity="0.65"/>
+    <line x1="88" y1="24" x2="14" y2="12" stroke="#F59E0B" stroke-width="1.2" stroke-opacity="0.7"/>
+    <line x1="-38" y1="72" x2="14" y2="12" stroke="#00F0FF" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="-62" y1="-58" x2="48" y2="-84" stroke="#38BDF8" stroke-width="0.9" stroke-opacity="0.4"/>
+    <line x1="-112" y1="18" x2="-38" y2="72" stroke="#00F0FF" stroke-width="0.9" stroke-opacity="0.38"/>
+    <!-- Satellite icon on orbit -->
+    <g transform="translate(170,-58) rotate(-24)">
+      <rect x="-12" y="-3" width="24" height="6" rx="1.5" fill="#F59E0B" fill-opacity="0.85"/>
+      <rect x="-3" y="-7" width="6" height="14" rx="1" fill="#E2F8FF"/>
+    </g>
+  </g>
+
+  <!-- Right semantic knowledge graph -->
+  <g transform="translate(1100,260)" opacity="0.84">
+    <circle r="154" fill="none" stroke="#10B981" stroke-width="0.9" stroke-opacity="0.22" stroke-dasharray="3 6"/>
+    <polygon points="0,-118 102,-59 102,59 0,118 -102,59 -102,-59" fill="none" stroke="#00F0FF" stroke-width="1" stroke-opacity="0.26"/>
+    <polygon points="0,-68 59,-34 59,34 0,68 -59,34 -59,-34" fill="none" stroke="#10B981" stroke-width="1" stroke-opacity="0.32"/>
+    <!-- Radial links -->
+    <line x1="0" y1="0" x2="0" y2="-118" stroke="#00F0FF" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="0" y1="0" x2="102" y2="-59" stroke="#10B981" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="0" y1="0" x2="102" y2="59" stroke="#F59E0B" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="0" y1="0" x2="0" y2="118" stroke="#00F0FF" stroke-width="1.1" stroke-opacity="0.5"/>
+    <line x1="0" y1="0" x2="-102" y2="59" stroke="#10B981" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="0" y1="0" x2="-102" y2="-59" stroke="#38BDF8" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="-59" y1="-34" x2="59" y2="34" stroke="#F59E0B" stroke-width="0.9" stroke-opacity="0.35"/>
+    <line x1="59" y1="-34" x2="-59" y2="34" stroke="#00F0FF" stroke-width="0.9" stroke-opacity="0.35"/>
+    <!-- Graph nodes -->
+    <circle cx="0" cy="-118" r="6" fill="#00F0FF" filter="url(#glowSoft)"/>
+    <circle cx="102" cy="-59" r="5" fill="#10B981" filter="url(#glowSoft)"/>
+    <circle cx="102" cy="59" r="6" fill="#F59E0B" filter="url(#glowSoft)"/>
+    <circle cx="0" cy="118" r="5" fill="#00F0FF" filter="url(#glowSoft)"/>
+    <circle cx="-102" cy="59" r="5.5" fill="#10B981" filter="url(#glowSoft)"/>
+    <circle cx="-102" cy="-59" r="5" fill="#38BDF8" filter="url(#glowSoft)"/>
+    <circle cx="0" cy="-68" r="3.5" fill="#E2F8FF"/>
+    <circle cx="59" cy="-34" r="4" fill="#10B981"/>
+    <circle cx="59" cy="34" r="3.5" fill="#F59E0B"/>
+    <circle cx="-59" cy="34" r="4" fill="#00F0FF"/>
+    <circle cx="-59" cy="-34" r="3.5" fill="#E2F8FF"/>
+    <!-- Center core -->
+    <circle cx="0" cy="0" r="18" fill="#070B14" stroke="#00F0FF" stroke-width="2" filter="url(#glowStrong)"/>
+    <circle cx="0" cy="0" r="7" fill="#10B981"/>
+  </g>
+
+  <!-- Flowing data fusion streams connecting left & right to center -->
+  <path d="M 285 182 C 365 182, 340 220, 410 220" fill="none" stroke="url(#streamCyan)" stroke-width="2"/>
+  <path d="M 268 286 C 340 286, 355 268, 410 268" fill="none" stroke="url(#streamAmber)" stroke-width="1.8"/>
+  <path d="M 245 352 C 340 352, 345 308, 410 308" fill="none" stroke="url(#streamCyan)" stroke-width="1.4" stroke-dasharray="5 5"/>
+  <path d="M 870 218 C 930 218, 935 190, 998 190" fill="none" stroke="url(#streamCyan)" stroke-width="1.8"/>
+  <path d="M 870 266 C 940 266, 945 260, 1015 260" fill="none" stroke="url(#streamAmber)" stroke-width="2"/>
+  <path d="M 870 312 C 935 312, 935 338, 1002 338" fill="none" stroke="url(#streamCyan)" stroke-width="1.4" stroke-dasharray="5 5"/>
+
+  <!-- Center Glassmorphic Title Card -->
+  <rect x="292" y="114" width="696" height="292" rx="22" fill="url(#cardGrad)" stroke="url(#cardBorder)" stroke-width="1.6"/>
+  <line x1="340" y1="156" x2="940" y2="156" stroke="#1E293B" stroke-width="1"/>
+
+  <!-- Top telemetry header inside card -->
+  <circle cx="348" cy="136" r="4" fill="#10B981" filter="url(#glowSoft)"/>
+  <text x="362" y="140" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" letter-spacing="2">SYSTEMS OF ACTION · REFERENCE ATLAS</text>
+  <text x="932" y="140" fill="#00F0FF" font-family="ui-monospace, Consolas, monospace" font-size="11.5" text-anchor="end" letter-spacing="1.5">v2.0 // 2026</text>
+
+  <!-- Main Title -->
+  <text x="640" y="236" fill="url(#titleGrad)" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="56" font-weight="800" text-anchor="middle" letter-spacing="5" filter="url(#glowSoft)">INTEL-ENGINEERING</text>
+
+  <!-- Subtitle -->
+  <text x="640" y="276" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15.5" font-weight="600" text-anchor="middle" letter-spacing="3.6">ALL-SOURCE FUSION · SEMANTIC ONTOLOGY · SOVEREIGN AI</text>
+
+  <!-- Thin glowing divider -->
+  <rect x="470" y="300" width="340" height="2" rx="1" fill="url(#titleGrad)" opacity="0.75"/>
+
+  <!-- Badges row -->
+  <g transform="translate(344,328)" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.1">
+    <rect x="0" y="0" width="138" height="32" rx="16" fill="#0B192C" stroke="#00F0FF" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="69" y="20" fill="#7DEFFF" text-anchor="middle">VENDOR-NEUTRAL</text>
+
+    <rect x="150" y="0" width="144" height="32" rx="16" fill="#0A1F1D" stroke="#10B981" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="222" y="20" fill="#6EE7B7" text-anchor="middle">ZERO-TRUST ABAC</text>
+
+    <rect x="306" y="0" width="150" height="32" rx="16" fill="#1F190D" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="381" y="20" fill="#FCD34D" text-anchor="middle">AIR-GAPPED READY</text>
+
+    <rect x="468" y="0" width="124" height="32" rx="16" fill="#111C31" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="530" y="20" fill="#93C5FD" text-anchor="middle">PYTHON 3.12+</text>
+  </g>
+
+  <!-- Bottom subtle axis labels -->
+  <text x="640" y="458" fill="#64748B" font-family="ui-monospace, Consolas, monospace" font-size="11" text-anchor="middle" letter-spacing="2.2">DATA INGESTION  ▸  ENTITY RESOLUTION  ▸  BI-TEMPORAL ONTOLOGY  ▸  MCP AGENTS  ▸  HITL EXECUTION</text>
+</svg>

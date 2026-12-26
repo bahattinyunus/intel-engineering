@@ -1,4 +1,4 @@
-# Örnekler, Şemalar ve Çalışan Referans Prototip
+# Örnekler, Şemalar, Laboratuvarlar ve Çalışan Prototipler
 
 Bu klasör, `intel-engineering` mimari dokümanlarında anlatılan kavramların **somut, doğrulanabilir ve çalıştırılabilir** karşılıklarını içerir.
 
@@ -9,47 +9,48 @@ Bu klasör, `intel-engineering` mimari dokümanlarında anlatılan kavramların 
 | [ontology-schema.yaml](ontology-schema.yaml) | Nesne, bağlantı, aksiyon, hücre bazlı etiketleme ve varlık çözümleme kurallarını tanımlayan referans şema | YAML uyumlu |
 | [policies/abac_policy.rego](policies/abac_policy.rego) | Clearance hiyerarşisi, kompartman kontrolü, hücre redaksiyonu, HITL ve LUB yayılımını tanımlayan OPA politikası | OPA (opsiyonel) |
 | [docker-compose.yml](docker-compose.yml) | Lokal laboratuvar altyapısı: Redpanda, MinIO, Neo4j, Qdrant, OPA ve opsiyonel Ollama (`ai` profili) | Docker Engine |
-| [mini-ontology-engine/engine.py](mini-ontology-engine/engine.py) | Sıfır dış bağımlılıklı Python referans çekirdeği (ABAC/MAC, LUB, graf gezinme, MCP ağ geçidi, HITL, SHA-256 audit) | Python 3.12+ |
-| [mini-ontology-engine/demo.py](mini-ontology-engine/demo.py) | 5 aşamalı uçtan uca senaryo demosu | Python 3.12+ |
-| [mini-ontology-engine/test_engine.py](mini-ontology-engine/test_engine.py) | ABAC, LUB, MCP, HITL, kurcalama tespiti ve YAML şema doğrulama testleri | `pytest` veya `unittest` |
+| [mini-ontology-engine/](mini-ontology-engine/engine.py) | Sıfır dış bağımlılıklı ontoloji çekirdeği (ABAC/MAC, LUB, graf gezinme, çift-zamanlı `as_of`, geri alınabilir `unmerge`, MCP, HITL, SHA-256 audit) | Python 3.12+ |
+| [entity-resolution-lab/](entity-resolution-lab/fellegi_sunter.py) | Fellegi-Sunter log-olabilirlik ağırlıkları, Jaro-Winkler, Haversine ve kinematik *spoofing* engeli benchmark laboratuvarı | Python 3.12+ |
+| [agent-evals-harness/](agent-evals-harness/eval_runner.py) | 4 katmanlı Ajan `Evals` ve `ABAC Leakage Rate = 0%` kırmızı takım test çerçevesi | Python 3.12+ |
+| [../dashboard/index.html](../dashboard/index.html) | Harici CDN gerektirmeyen etkileşimli *air-gapped* web komuta ve ontoloji paneli | Modern tarayıcı |
 
 ---
 
-## 1. Python Referans Prototipini Çalıştırma (Kurulum Gerektirmez)
+## 1. Python Laboratuvarlarını Çalıştırma (Kurulum Gerektirmez)
 
 Proje kök dizininden:
 
 ```powershell
-# Uçtan uca 5 aşamalı demo
+# Ontoloji Motoru (6 aşamalı demo: LUB, MCP, HITL, Audit, As-Of, Unmerge)
 python examples/mini-ontology-engine/demo.py
 
-# Otomatik test paketi (pytest)
-python -m pytest -v examples/mini-ontology-engine/test_engine.py
+# Fellegi-Sunter Çok Kaynaklı Varlık Çözümleme Benchmark'ı
+python examples/entity-resolution-lab/fellegi_sunter.py
 
-# Alternatif olarak stdlib unittest ile
-python -m unittest discover -s examples/mini-ontology-engine -v
+# 4 Katmanlı Ajan Evals ve ABAC Kırmızı Takım Testleri
+python examples/agent-evals-harness/eval_runner.py
+
+# Tüm otomatik test paketini çalıştır
+python -m pytest -v
 ```
 
 ---
 
-## 2. Lokal Laboratuvar Yığınını Başlatma (Opsiyonel)
+## 2. Etkileşimli *Air-Gapped* Web Paneli
+
+[../dashboard/index.html](../dashboard/index.html) dosyasını doğrudan tarayıcınızda açın. İnternet bağlantısı veya derleme adımı gerekmez.
+
+---
+
+## 3. Lokal Laboratuvar Yığınını Başlatma (Opsiyonel)
 
 Docker kurulu bir ortamda `examples/` dizininden:
 
 ```powershell
 cd examples
-
-# Çekirdek veri füzyonu + graf + vektör + OPA servisleri
 docker compose up -d
-
-# Yerel LLM servisini (Ollama) de dahil etmek için
+# Yerel LLM servisini (Ollama) de dahil etmek için:
 docker compose --profile ai up -d
-
-# Durum kontrolü
-docker compose ps
-
-# Kapatma (verileri silmeden)
-docker compose down
 ```
 
 ### Varsayılan Servis Portları

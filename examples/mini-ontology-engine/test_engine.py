@@ -73,6 +73,8 @@ class TestOntologyEngine(unittest.TestCase):
                     Classification.SECRET, frozenset({"OPS", "SIGINT"})
                 )
             },
+            valid_from="2026-12-01T08:00:00+00:00",
+            recorded_at="2026-12-01T08:05:00+00:00",
         )
         self.secret_mission = OntologyObject(
             object_id="mission-1",
@@ -119,11 +121,9 @@ class TestOntologyEngine(unittest.TestCase):
         self.assertEqual(view_low["properties"]["precise_coords"], REDACTED)
         self.assertIn("precise_coords", view_low["redacted_fields"])
 
-        # TOP_SECRET olsa bile OPS kompartmanı yoksa nesneye erişemez
         view_nocomp = self.engine.get_object_view(self.analyst_no_comp, "asset-1")
         self.assertIsNone(view_nocomp)
 
-        # Komutan tüm hücreleri açık görür
         view_cmd = self.engine.get_object_view(self.commander, "asset-1")
         self.assertIsNotNone(view_cmd)
         assert view_cmd is not None
@@ -134,10 +134,7 @@ class TestOntologyEngine(unittest.TestCase):
         self.assertEqual([e["to"] for e in low_edges], ["order-1"])
 
         cmd_edges = self.engine.traverse_links(self.commander, "asset-1")
-        self.assertEqual(
-            {e["to"] for e in cmd_edges},
-            {"order-1", "mission-1"},
-        )
+        self.assertEqual({e["to"] for e in cmd_edges}, {"order-1", "mission-1"})
 
     def test_entity_resolution_lub_propagation_and_lineage(self) -> None:
         obs1 = OntologyObject(
@@ -161,6 +158,81 @@ class TestOntologyEngine(unittest.TestCase):
         self.assertEqual(merged.object_marking.compartments, frozenset({"SIGINT"}))
         self.assertEqual(merged.lineage_sources, ["obs-1", "obs-2"])
         self.assertTrue(decision.reversible)
+
+    def test_reversible_entity_unmerge(self) -> None:
+        obs1 = OntologyObject(
+            object_id="obs-u1",
+            object_type="Observation",
+            properties={"label": "Liman Kaydi"},
+            object_marking=SecurityMarking(Classification.UNCLASSIFIED),
+        )
+        obs2 = OntologyObject(
+            object_id="obs-u2",
+            object_type="Observation",
+            properties={"signal_ref": "RF-77"},
+            object_marking=SecurityMarking(
+                Classification.SECRET, frozenset({"SIGINT"})
+            ),
+        )
+        _, decision = self.engine.resolver.resolve_and_merge(
+            self.commander, "entity-u1", "Asset", [obs1, obs2], match_score=0.88
+        )
+        # Düşük yetkili analist birleştirilmiş SECRET kararı geri alamaz
+        with self.assertRaises(SecurityError):
+            self.engine.resolver.unmerge(
+                self.analyst_ops, decision.merge_id, "Yetkisiz deneme"
+            )
+
+        restored = self.engine.resolver.unmerge(
+            self.commander, decision.merge_id, "Yanlis eslesme tespit edildi"
+        )
+        self.assertTrue(decision.unmerged)
+        self.assertEqual([o.object_id for o in restored], ["obs-u1", "obs-u2"])
+        self.assertEqual(restored[0].object_marking.classification, Classification.UNCLASSIFIED)
+        self.assertEqual(restored[1].object_marking.classification, Classification.SECRET)
+        self.assertTrue(self.engine.audit.verify_integrity())
+
+        # İkinci kez unmerge edilemez
+        with self.assertRaises(ValueError):
+            self.engine.resolver.unmerge(
+                self.commander, decision.merge_id, "Tekrar deneme"
+            )
+
+    def test_bitemporal_as_of_query(self) -> None:
+        self.engine.update_object_properties(
+            self.commander,
+            "asset-1",
+            {"status": "MAINTENANCE", "last_known_region": "R2"},
+            valid_from="2026-12-01T10:00:00+00:00",
+            recorded_at="2026-12-01T10:05:00+00:00",
+            reason="planli_bakim",
+        )
+        # İlk anlık görüntü sorgusu (güncelleme öncesi)
+        v1 = self.engine.get_object_as_of(
+            self.analyst_ops, "asset-1", "2026-12-01T09:00:00+00:00"
+        )
+        self.assertIsNotNone(v1)
+        assert v1 is not None
+        self.assertEqual(v1["version"], 1)
+        self.assertEqual(v1["properties"]["status"], "EN_ROUTE")
+        self.assertEqual(v1["properties"]["precise_coords"], REDACTED)
+
+        # Güncelleme sonrası sorgu
+        v2 = self.engine.get_object_as_of(
+            self.commander, "asset-1", "2026-12-01T11:00:00+00:00"
+        )
+        self.assertIsNotNone(v2)
+        assert v2 is not None
+        self.assertEqual(v2["version"], 2)
+        self.assertEqual(v2["properties"]["status"], "MAINTENANCE")
+        self.assertEqual(v2["properties"]["precise_coords"], [41.0, 39.0])
+
+        # Kayıttan önceki tarih boş döner
+        self.assertIsNone(
+            self.engine.get_object_as_of(
+                self.commander, "asset-1", "2026-12-01T07:00:00+00:00"
+            )
+        )
 
     def test_mcp_gateway_cannot_exceed_user_clearance(self) -> None:
         res_denied = self.gateway.invoke_tool(
@@ -186,11 +258,9 @@ class TestOntologyEngine(unittest.TestCase):
         self.assertEqual(self.engine.objects["asset-1"].properties["status"], "EN_ROUTE")
         self.assertTrue(proposal.simulation_report["dry_run"])
 
-        # Yetkisiz rol onaylayamaz
         with self.assertRaises(SecurityError):
             self.engine.approve_action(self.analyst_ops, proposal.proposal_id)
 
-        # Komutan kendisinin önerdiği aksiyonu onaylayamaz (görev ayrılığı)
         self_prop = self.engine.propose_action(
             self.commander,
             "reroute_asset",
@@ -200,7 +270,6 @@ class TestOntologyEngine(unittest.TestCase):
         with self.assertRaises(SecurityError):
             self.engine.approve_action(self.commander, self_prop.proposal_id)
 
-        # Farklı yetkili komutan onaylar ve durum atomik güncellenir
         done = self.engine.approve_action(self.second_commander, proposal.proposal_id)
         self.assertEqual(done.status, "EXECUTED")
         self.assertEqual(self.engine.objects["asset-1"].properties["status"], "REROUTED")
@@ -213,7 +282,6 @@ class TestOntologyEngine(unittest.TestCase):
         self.engine.get_object_view(self.commander, "asset-1")
         self.assertTrue(self.engine.audit.verify_integrity())
 
-        # Kayıt içeriğini kurcala
         self.engine.audit.entries[0].payload["object_id"] = "tampered-id"
         self.assertFalse(self.engine.audit.verify_integrity())
 
@@ -225,7 +293,11 @@ class TestOntologyEngine(unittest.TestCase):
         for key in ("ontology", "version", "objects", "links", "actions"):
             self.assertIn(key, schema)
         obj_names = {o["name"] for o in schema["objects"]}
-        self.assertTrue({"Asset", "SensorNode", "Observation", "Mission", "SupplyOrder"}.issubset(obj_names))
+        self.assertTrue(
+            {"Asset", "SensorNode", "Observation", "Mission", "SupplyOrder"}.issubset(
+                obj_names
+            )
+        )
         self.assertGreaterEqual(len(schema["links"]), 4)
         self.assertGreaterEqual(len(schema["actions"]), 3)
 

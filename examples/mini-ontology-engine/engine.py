@@ -5,7 +5,8 @@ Bu modül, `intel-engineering` dokümantasyonunda tanımlanan temel ilkeleri
 - Sınıflandırma + kompartman tabanlı zorunlu erişim kontrolü (MAC / ABAC)
 - Türetilmiş veride otomatik etiket yayılımı (Least Upper Bound)
 - Hücre ve graf kenarı bazlı redaksiyon (existence leakage koruması)
-- Çok kaynaklı varlık çözümleme (geri alınabilir birleştirme soy kaydı)
+- Çok kaynaklı varlık çözümleme ve geri alınabilir ayırma (merge / unmerge)
+- Çift-zamanlılık (Bi-Temporal versioning) ve `as_of` sorgulama
 - Etki simülasyonlu (dry-run) ve görev ayrılıklı HITL aksiyon onay kuyruğu
 - MCP uyumlu, zorunlu UserContext sınırlı araç ağ geçidi
 - SHA-256 hash-zincirli değiştirilemez denetim izi (AuditLedger)
@@ -28,6 +29,14 @@ REDACTED = "[REDACTED]"
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _parse_iso(ts: str) -> datetime:
+    normalized = ts.replace("Z", "+00:00")
+    dt = datetime.fromisoformat(normalized)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 
 
 class Classification(enum.IntEnum):
@@ -83,9 +92,22 @@ class UserContext:
         return self.clearance.dominates(marking)
 
 
+@dataclasses.dataclass(frozen=True)
+class ObjectVersion:
+    """Bir nesnenin çift-zamanlı (valid_from / recorded_at) anlık sürümü."""
+
+    version: int
+    valid_from: str
+    recorded_at: str
+    properties: dict[str, Any]
+    object_marking: SecurityMarking
+    cell_markings: dict[str, SecurityMarking]
+    reason: str = "initial"
+
+
 @dataclasses.dataclass
 class OntologyObject:
-    """Ontolojideki tekil varlık nesnesi (hücre bazlı etiket ve soy bilgisi ile)."""
+    """Ontolojideki tekil varlık nesnesi (hücre bazlı etiket, soy ve çift-zamanlılık ile)."""
 
     object_id: str
     object_type: str
@@ -95,6 +117,39 @@ class OntologyObject:
     lineage_sources: list[str] = dataclasses.field(default_factory=list)
     valid_from: str = dataclasses.field(default_factory=_utc_now_iso)
     recorded_at: str = dataclasses.field(default_factory=_utc_now_iso)
+    history: list[ObjectVersion] = dataclasses.field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not self.history:
+            self.snapshot_version(
+                valid_from=self.valid_from,
+                recorded_at=self.recorded_at,
+                reason="initial",
+            )
+
+    def snapshot_version(
+        self,
+        *,
+        valid_from: str | None = None,
+        recorded_at: str | None = None,
+        reason: str = "update",
+    ) -> ObjectVersion:
+        """Güncel nesne durumunu çift-zamanlı geçmişe ekler."""
+        vf = valid_from or _utc_now_iso()
+        ra = recorded_at or _utc_now_iso()
+        self.valid_from = vf
+        self.recorded_at = ra
+        ver = ObjectVersion(
+            version=len(self.history) + 1,
+            valid_from=vf,
+            recorded_at=ra,
+            properties=copy.deepcopy(self.properties),
+            object_marking=self.object_marking,
+            cell_markings=dict(self.cell_markings),
+            reason=reason,
+        )
+        self.history.append(ver)
+        return ver
 
 
 @dataclasses.dataclass
@@ -120,6 +175,9 @@ class MergeDecision:
     derived_marking: SecurityMarking
     score: float
     reversible: bool = True
+    unmerged: bool = False
+    unmerged_reason: str | None = None
+    unmerged_at: str | None = None
     decided_at: str = dataclasses.field(default_factory=_utc_now_iso)
 
 
@@ -228,11 +286,12 @@ class AuditLedger:
 
 
 class EntityResolver:
-    """Çok kaynaklı ham gözlemlerden varlık çözümleme ve LUB etiket yayılımı."""
+    """Çok kaynaklı ham gözlemlerden geri alınabilir varlık çözümleme ve LUB yayılımı."""
 
     def __init__(self, audit: AuditLedger) -> None:
         self.audit = audit
         self.decisions: dict[str, MergeDecision] = {}
+        self._source_snapshots: dict[str, list[OntologyObject]] = {}
 
     def resolve_and_merge(
         self,
@@ -246,7 +305,6 @@ class EntityResolver:
         if not observations:
             raise ValueError("Birleştirme için en az bir gözlem gereklidir.")
 
-        # Tüm gözlem nesne etiketlerinin en küçük üst sınırı (no silent downgrade)
         all_markings = [obs.object_marking for obs in observations]
         derived_marking = SecurityMarking.least_upper_bound(*all_markings)
 
@@ -258,7 +316,6 @@ class EntityResolver:
             obs_ids.append(obs.object_id)
             for key, value in obs.properties.items():
                 merged_properties[key] = copy.deepcopy(value)
-                # Her hücre, geldiği kaynağın hücre veya nesne etiketini miras alır
                 field_marking = obs.cell_markings.get(key, obs.object_marking)
                 if key in merged_cell_markings:
                     merged_cell_markings[key] = SecurityMarking.least_upper_bound(
@@ -286,6 +343,7 @@ class EntityResolver:
             reversible=True,
         )
         self.decisions[merge_id] = decision
+        self._source_snapshots[merge_id] = [copy.deepcopy(obs) for obs in observations]
         self.audit.append(
             actor_id=actor.user_id,
             event_type="ENTITY_MERGED",
@@ -299,9 +357,40 @@ class EntityResolver:
         )
         return merged, decision
 
+    def unmerge(
+        self, actor: UserContext, merge_id: str, reason: str
+    ) -> list[OntologyObject]:
+        """Önceki birleştirmeyi geri alır ve ham gözlemleri kayıpsız döndürür."""
+        decision = self.decisions.get(merge_id)
+        if decision is None:
+            raise KeyError(f"Birleştirme kararı bulunamadı: {merge_id}")
+        if decision.unmerged:
+            raise ValueError(f"Birleştirme kararı zaten geri alınmış: {merge_id}")
+        if not actor.can_read(decision.derived_marking):
+            raise SecurityError(
+                "Birleştirme kararını geri almak için türetilmiş etiket yetkisi gereklidir."
+            )
+
+        restored = [copy.deepcopy(obs) for obs in self._source_snapshots[merge_id]]
+        decision.unmerged = True
+        decision.unmerged_reason = reason
+        decision.unmerged_at = _utc_now_iso()
+
+        self.audit.append(
+            actor_id=actor.user_id,
+            event_type="ENTITY_UNMERGED",
+            payload={
+                "merge_id": merge_id,
+                "canonical_id": decision.canonical_id,
+                "restored_observation_ids": [o.object_id for o in restored],
+                "reason": reason,
+            },
+        )
+        return restored
+
 
 class OntologyEngine:
-    """Semantik + kinetik ontoloji çekirdeği (ABAC/MAC, simülasyon, HITL)."""
+    """Semantik + kinetik ontoloji çekirdeği (ABAC/MAC, çift-zamanlılık, HITL)."""
 
     ACTION_POLICIES: dict[str, dict[str, Any]] = {
         "reroute_asset": {
@@ -337,10 +426,83 @@ class OntologyEngine:
     def add_link(self, link: OntologyLink) -> None:
         self.links.append(link)
 
+    def update_object_properties(
+        self,
+        actor: UserContext,
+        object_id: str,
+        updates: dict[str, Any],
+        *,
+        valid_from: str | None = None,
+        recorded_at: str | None = None,
+        reason: str = "property_update",
+    ) -> ObjectVersion:
+        """Nesne özelliklerini çift-zamanlı yeni bir sürüm oluşturarak günceller."""
+        obj = self.objects.get(object_id)
+        if obj is None or not actor.can_read(obj.object_marking):
+            raise SecurityError(f"Nesneye yazma/erişim reddedildi: {object_id}")
+
+        for key, value in updates.items():
+            field_marking = obj.cell_markings.get(key, obj.object_marking)
+            if not actor.can_read(field_marking):
+                raise SecurityError(f"Hücre düzeyinde yazma reddedildi: {key}")
+            obj.properties[key] = copy.deepcopy(value)
+
+        ver = obj.snapshot_version(
+            valid_from=valid_from, recorded_at=recorded_at, reason=reason
+        )
+        self.audit.append(
+            actor_id=actor.user_id,
+            event_type="OBJECT_VERSION_RECORDED",
+            payload={
+                "object_id": object_id,
+                "version": ver.version,
+                "valid_from": ver.valid_from,
+                "recorded_at": ver.recorded_at,
+                "reason": reason,
+            },
+        )
+        return ver
+
+    def _filter_view(
+        self,
+        user: UserContext,
+        obj: OntologyObject,
+        properties: dict[str, Any],
+        object_marking: SecurityMarking,
+        cell_markings: dict[str, SecurityMarking],
+        *,
+        version: int | None = None,
+        recorded_at: str | None = None,
+        valid_from: str | None = None,
+    ) -> dict[str, Any]:
+        filtered_props: dict[str, Any] = {}
+        redacted_fields: list[str] = []
+        for field_name, value in properties.items():
+            field_marking = cell_markings.get(field_name, object_marking)
+            if user.can_read(field_marking):
+                filtered_props[field_name] = copy.deepcopy(value)
+            else:
+                filtered_props[field_name] = REDACTED
+                redacted_fields.append(field_name)
+
+        result: dict[str, Any] = {
+            "object_id": obj.object_id,
+            "object_type": obj.object_type,
+            "object_marking": object_marking.to_dict(),
+            "properties": filtered_props,
+            "lineage_sources": list(obj.lineage_sources),
+            "redacted_fields": sorted(redacted_fields),
+        }
+        if version is not None:
+            result["version"] = version
+            result["valid_from"] = valid_from
+            result["recorded_at"] = recorded_at
+        return result
+
     def get_object_view(
         self, user: UserContext, object_id: str
     ) -> dict[str, Any] | None:
-        """Hücre bazlı ABAC/MAC filtrelemesi uygulayarak nesne görünümü döner."""
+        """Hücre bazlı ABAC/MAC filtrelemesi uygulayarak güncel nesne görünümü döner."""
         obj = self.objects.get(object_id)
         if obj is None or not user.can_read(obj.object_marking):
             self.audit.append(
@@ -350,32 +512,71 @@ class OntologyEngine:
             )
             return None
 
-        filtered_props: dict[str, Any] = {}
-        redacted_fields: list[str] = []
-        for field_name, value in obj.properties.items():
-            field_marking = obj.cell_markings.get(field_name, obj.object_marking)
-            if user.can_read(field_marking):
-                filtered_props[field_name] = copy.deepcopy(value)
-            else:
-                filtered_props[field_name] = REDACTED
-                redacted_fields.append(field_name)
-
+        view = self._filter_view(
+            user, obj, obj.properties, obj.object_marking, obj.cell_markings
+        )
         self.audit.append(
             actor_id=user.user_id,
             event_type="OBJECT_READ",
             payload={
                 "object_id": object_id,
-                "redacted_fields": sorted(redacted_fields),
+                "redacted_fields": view["redacted_fields"],
             },
         )
-        return {
-            "object_id": obj.object_id,
-            "object_type": obj.object_type,
-            "object_marking": obj.object_marking.to_dict(),
-            "properties": filtered_props,
-            "lineage_sources": list(obj.lineage_sources),
-            "redacted_fields": sorted(redacted_fields),
-        }
+        return view
+
+    def get_object_as_of(
+        self, user: UserContext, object_id: str, as_of_iso: str
+    ) -> dict[str, Any] | None:
+        """Çift-zamanlı sorgu: belirli bir `recorded_at` anında sistemin bildiği durum."""
+        obj = self.objects.get(object_id)
+        if obj is None:
+            self.audit.append(
+                actor_id=user.user_id,
+                event_type="AS_OF_READ_DENIED",
+                payload={"object_id": object_id, "as_of": as_of_iso},
+            )
+            return None
+
+        target_dt = _parse_iso(as_of_iso)
+        candidates = [v for v in obj.history if _parse_iso(v.recorded_at) <= target_dt]
+        if not candidates:
+            return None
+        chosen = candidates[-1]
+
+        if not user.can_read(chosen.object_marking):
+            self.audit.append(
+                actor_id=user.user_id,
+                event_type="AS_OF_READ_DENIED",
+                payload={
+                    "object_id": object_id,
+                    "as_of": as_of_iso,
+                    "version": chosen.version,
+                },
+            )
+            return None
+
+        view = self._filter_view(
+            user,
+            obj,
+            chosen.properties,
+            chosen.object_marking,
+            chosen.cell_markings,
+            version=chosen.version,
+            valid_from=chosen.valid_from,
+            recorded_at=chosen.recorded_at,
+        )
+        self.audit.append(
+            actor_id=user.user_id,
+            event_type="AS_OF_READ",
+            payload={
+                "object_id": object_id,
+                "as_of": as_of_iso,
+                "version": chosen.version,
+                "redacted_fields": view["redacted_fields"],
+            },
+        )
+        return view
 
     def traverse_links(
         self, user: UserContext, start_object_id: str, max_hops: int = 2
@@ -406,7 +607,6 @@ class OntologyEngine:
                     neighbor_id = link.source_id
                 if neighbor_id is None:
                     continue
-                # Kenar yetkisi kontrolü (existence leakage engeli)
                 if not user.can_read(link.marking):
                     continue
                 neighbor = self.objects.get(neighbor_id)
@@ -567,6 +767,7 @@ class OntologyEngine:
         elif proposal.action_name == "update_order_priority":
             target.properties["status"] = proposal.parameters["new_status"]
 
+        target.snapshot_version(reason=f"action:{proposal.action_name}")
         proposal.status = "EXECUTED"
         proposal.approved_by = approver_id
         proposal.resolved_at = _utc_now_iso()
@@ -597,6 +798,11 @@ class MCPToolGateway:
                 "parameters": {"object_id": "string"},
             },
             {
+                "name": "get_object_as_of",
+                "description": "Çift-zamanlı geçmiş durum sorgular (yetki kontrollü).",
+                "parameters": {"object_id": "string", "as_of_iso": "string"},
+            },
+            {
                 "name": "traverse_links",
                 "description": "Yetkisiz kenarları sızdırmadan çok-atlamalı graf gezinme yapar.",
                 "parameters": {"start_object_id": "string", "max_hops": "integer"},
@@ -618,6 +824,14 @@ class MCPToolGateway:
         """Aracı çağıran kullanıcının yetkisi altında çalıştırır; asla yetki aşmaz."""
         if tool_name == "get_object":
             view = self.engine.get_object_view(user, arguments["object_id"])
+            if view is None:
+                return {"ok": False, "error": "ACCESS_DENIED_OR_NOT_FOUND"}
+            return {"ok": True, "data": view}
+
+        if tool_name == "get_object_as_of":
+            view = self.engine.get_object_as_of(
+                user, arguments["object_id"], arguments["as_of_iso"]
+            )
             if view is None:
                 return {"ok": False, "error": "ACCESS_DENIED_OR_NOT_FOUND"}
             return {"ok": True, "data": view}

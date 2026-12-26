@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>intel-engineering // Air-Gapped Komuta ve Ontoloji Paneli</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elev: rgba(13, 21, 38, 0.86);
+      --bg-card: rgba(15, 24, 44, 0.82);
+      --border: rgba(56, 189, 248, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #00f0ff;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.09), transparent 34%),
+        radial-gradient(circle at 50% 96%, rgba(245, 158, 11, 0.07), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    .shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
+      margin-bottom: 16px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+      font-family: var(--mono);
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    select, button, input {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: #0b1324;
+      color: var(--text);
+      padding: 7px 11px;
+    }
+    button {
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    button.primary {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: rgba(0, 240, 255, 0.55);
+      color: #7defff;
+    }
+    button.emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.6);
+      color: #6ee7b7;
+    }
+    button.amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    button.danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid var(--border-soft);
+    }
+    .badge.ok { color: #6ee7b7; border-color: rgba(16,185,129,.55); background: rgba(16,185,129,.12); }
+    .badge.warn { color: #fcd34d; border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); }
+    .badge.bad { color: #fda4af; border-color: rgba(244,63,94,.55); background: rgba(244,63,94,.12); }
+    .badge.info { color: #7defff; border-color: rgba(0,240,255,.55); background: rgba(0,240,255,.10); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 15px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-transform: uppercase;
+    }
+    .graph-wrap {
+      background: #060a14;
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    svg.interactive {
+      width: 100%;
+      height: 310px;
+      display: block;
+    }
+    .kv-list {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 6px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: #060a14;
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .kv-key { color: var(--muted); }
+    .redacted {
+      display: inline-block;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .mini-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mini-map, .timeline {
+      background: #060a14;
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 120px;
+    }
+    .timeline-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .timeline-item.active {
+      background: rgba(0, 240, 255, 0.10);
+      border-color: rgba(0, 240, 255, 0.45);
+    }
+    .proposal-list, .audit-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .proposal-item, .audit-item {
+      background: #060a14;
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    .proposal-item .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .audit-item.tampered {
+      border-color: rgba(244, 63, 94, 0.7);
+      background: rgba(63, 12, 24, 0.45);
+    }
+    .note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 980px) {
+      .grid, .grid-bottom, .mini-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <h1>INTEL-ENGINEERING // COMMAND TWIN</h1>
+        <p>Tamamen çevrimdışı (air-gapped) etkileşimli ontoloji, hücre bazlı ABAC, HITL onay ve SHA-256 denetim paneli</p>
+      </div>
+      <div class="controls">
+        <span class="label">Yetki Profili</span>
+        <select id="clearanceSelect" aria-label="Kullanıcı yetki seviyesi">
+          <option value="UNCLASSIFIED">UNCLASSIFIED { }</option>
+          <option value="RESTRICTED" selected>RESTRICTED { OPS }</option>
+          <option value="SECRET">SECRET { OPS, SIGINT }</option>
+          <option value="TOP_SECRET">TOP_SECRET { ALL }</option>
+        </select>
+        <span class="label">Aktör</span>
+        <select id="actorSelect" aria-label="Aktör rolü">
+          <option value="analyst-1|analyst" selected>analyst-1 (Analyst)</option>
+          <option value="cmd-1|commander">cmd-1 (Commander)</option>
+          <option value="cmd-2|commander">cmd-2 (Commander)</option>
+        </select>
+        <span id="cryptoBadge" class="badge info">SHA-256 READY</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>
+          <span>Bilgi Grafı (Existence-Leakage Korumalı)</span>
+          <span id="graphStats" class="badge info">0 düğüm · 0 kenar</span>
+        </h2>
+        <div class="graph-wrap">
+          <svg id="graphSvg" class="interactive" viewBox="0 0 640 310"></svg>
+        </div>
+        <div class="note">Yetki seviyesini değiştirdiğinizde gizli düğüm ve kenarlar graf üzerinden anında filtrelenir. Bir düğüme tıklayarak sağ paneli, haritayı ve zaman çizelgesini senkronize edin.</div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>Nesne İnceleyici &amp; Hücre Bazlı ABAC</span>
+          <span id="markingBadge" class="badge info">-</span>
+        </h2>
+        <div id="inspectorBox" class="kv-list"></div>
+        <div class="mini-row">
+          <div class="mini-map">
+            <div class="label" style="margin-bottom:6px;">Coğrafi Mini Harita</div>
+            <svg id="mapSvg" viewBox="0 0 240 96" style="width:100%;height:96px;display:block;"></svg>
+          </div>
+          <div class="timeline">
+            <div class="label" style="margin-bottom:6px;">Olay Zaman Çizelgesi (UTC)</div>
+            <div id="timelineBox"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-bottom">
+      <section class="card">
+        <h2>
+          <span>HITL Aksiyon Simülatörü (Dry-Run + Görev Ayrılığı)</span>
+          <span id="proposalCount" class="badge warn">0 bekliyor</span>
+        </h2>
+        <div class="form-row">
+          <select id="actionType">
+            <option value="reroute_asset">reroute_asset (Asset)</option>
+            <option value="task_sensor">task_sensor (SensorNode)</option>
+          </select>
+          <input id="actionParam" type="text" value="Guvenli-Liman-B" placeholder="Hedef bölge" style="flex:1;min-width:140px;" />
+          <button id="proposeBtn" class="primary">Simüle Et ve Öner</button>
+        </div>
+        <div id="statusMsg" class="note"></div>
+        <div id="proposalList" class="proposal-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>SHA-256 Hash-Zincirli Denetim İzi</span>
+          <span id="chainBadge" class="badge ok">INTACT</span>
+        </h2>
+        <div class="form-row">
+          <button id="verifyBtn" class="emerald">Zinciri Doğrula</button>
+          <button id="tamperBtn" class="danger">Kurcalama Simüle Et</button>
+          <button id="resetBtn" class="amber">Durumu Sıfırla</button>
+        </div>
+        <div id="auditList" class="audit-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const RANKS = { UNCLASSIFIED: 0, RESTRICTED: 1, SECRET: 2, TOP_SECRET: 3 };
+      const PROFILES = {
+        UNCLASSIFIED: { level: "UNCLASSIFIED", comps: [] },
+        RESTRICTED: { level: "RESTRICTED", comps: ["OPS"] },
+        SECRET: { level: "SECRET", comps: ["OPS", "SIGINT"] },
+        TOP_SECRET: { level: "TOP_SECRET", comps: ["OPS", "SIGINT", "IMINT", "LOGISTICS"] },
+      };
+
+      const INITIAL_NODES = [
+        {
+          id: "asset-kuzey-1",
+          type: "Asset",
+          label: "Kuzey-1",
+          x: 310, y: 155, mx: 118, my: 50,
+          time: "08:00",
+          marking: { level: "RESTRICTED", comps: ["OPS"] },
+          props: {
+            name: "Kuzey-1 Lojistik Gemisi",
+            domain: "MARITIME",
+            status: "EN_ROUTE",
+            last_known_region: "Dogu-Karadeniz-A",
+            precise_coords: "[41.21, 39.84]",
+            threat_note: "RF sessizligi ve rota sapmasi",
+          },
+          cellMarkings: {
+            precise_coords: { level: "SECRET", comps: ["OPS", "SIGINT"] },
+            threat_note: { level: "SECRET", comps: ["OPS"] },
+          },
+          lineage: ["obs-osint-101", "obs-sigint-202"],
+        },
+        {
+          id: "obs-osint-101",
+          type: "Observation",
+          label: "OSINT-101",
+          x: 110, y: 80, mx: 62, my: 64,
+          time: "07:45",
+          marking: { level: "UNCLASSIFIED", comps: [] },
+          props: {
+            source_type: "OSINT",
+            summary: "Acik liman cikis kaydi",
+            confidence: "0.86",
+          },
+          cellMarkings: {},
+          lineage: ["port-feed-04"],
+        },
+        {
+          id: "order-501",
+          type: "SupplyOrder",
+          label: "ORDER-501",
+          x: 120, y: 235, mx: 84, my: 72,
+          time: "08:05",
+          marking: { level: "RESTRICTED", comps: ["OPS"] },
+          props: {
+            item_code: "TURBINE-SEAL",
+            status: "IN_TRANSIT",
+            eta_hours: "6.5",
+          },
+          cellMarkings: {},
+          lineage: ["erp-ord-501"],
+        },
+        {
+          id: "sensor-sar-07",
+          type: "SensorNode",
+          label: "SAR-07",
+          x: 515, y: 85, mx: 162, my: 26,
+          time: "08:12",
+          marking: { level: "SECRET", comps: ["OPS", "SIGINT"] },
+          props: {
+            modality: "SAR / RF",
+            status: "ACTIVE",
+            target_region: "Dogu-Karadeniz-A",
+            orbital_ephemeris: "LEO-515KM-INC97.4",
+          },
+          cellMarkings: {
+            orbital_ephemeris: { level: "TOP_SECRET", comps: ["IMINT"] },
+          },
+          lineage: ["sat-bus-07"],
+        },
+        {
+          id: "mission-900",
+          type: "Mission",
+          label: "MISSION-900",
+          x: 515, y: 230, mx: 196, my: 56,
+          time: "08:20",
+          marking: { level: "TOP_SECRET", comps: ["OPS", "SIGINT", "IMINT"] },
+          props: {
+            title: "Koridor Guvenlik Operasyonu",
+            priority: "CRITICAL",
+            code_name: "AURORA-7",
+          },
+          cellMarkings: {},
+          lineage: ["cmd-dir-900"],
+        },
+      ];
+
+      const LINKS = [
+        { from: "obs-osint-101", to: "asset-kuzey-1", type: "corroborated_by", marking: { level: "RESTRICTED", comps: ["OPS"] } },
+        { from: "asset-kuzey-1", to: "order-501", type: "requires_part", marking: { level: "RESTRICTED", comps: ["OPS"] } },
+        { from: "asset-kuzey-1", to: "sensor-sar-07", type: "tracked_by", marking: { level: "SECRET", comps: ["OPS", "SIGINT"] } },
+        { from: "asset-kuzey-1", to: "mission-900", type: "assigned_to", marking: { level: "TOP_SECRET", comps: ["OPS", "SIGINT", "IMINT"] } },
+      ];
+
+      let nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
+      let selectedId = "obs-osint-101";
+      let proposals = [];
+      let auditChain = [];
+      let tampered = false;
+
+      function dominates(subj, req) {
+        if (RANKS[subj.level] < RANKS[req.level]) return false;
+        return req.comps.every((c) => subj.comps.includes(c));
+      }
+
+      function fallbackHash(str) {
+        let h1 = 0xdeadbeef ^ str.length;
+        let h2 = 0x41c6ce57 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0") +
+               ((h1 ^ h2) >>> 0).toString(16).padStart(8, "0") + ((h1 + h2) >>> 0).toString(16).padStart(8, "0");
+      }
+
+      async function sha256Hex(text) {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = new TextEncoder().encode(text);
+          const digest = await window.crypto.subtle.digest("SHA-256", buf);
+          return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        return fallbackHash(text);
+      }
+
+      async function computeEntryHash(entry) {
+        const canonical = JSON.stringify({
+          index: entry.index,
+          ts: entry.ts,
+          actor: entry.actor,
+          event: entry.event,
+          detail: entry.detail,
+          prevHash: entry.prevHash,
+        });
+        return sha256Hex(canonical);
+      }
+
+      async function appendAudit(actor, event, detail) {
+        const prevHash = auditChain.length ? auditChain[auditChain.length - 1].hash : "0".repeat(16);
+        const entry = {
+          index: auditChain.length,
+          ts: new Date().toISOString().slice(11, 19) + "Z",
+          actor,
+          event,
+          detail,
+          prevHash,
+          hash: "",
+        };
+        entry.hash = await computeEntryHash(entry);
+        auditChain.push(entry);
+        renderAudit();
+      }
+
+      async function verifyAuditChain() {
+        let prev = "0".repeat(16);
+        let ok = true;
+        const brokenIdx = [];
+        for (let i = 0; i < auditChain.length; i++) {
+          const e = auditChain[i];
+          const expected = await computeEntryHash(e);
+          if (e.prevHash !== prev || e.hash !== expected) {
+            ok = false;
+            brokenIdx.push(i);
+          }
+          prev = e.hash;
+        }
+        const badge = document.getElementById("chainBadge");
+        if (ok) {
+          badge.className = "badge ok";
+          badge.textContent = "INTACT (" + auditChain.length + ")";
+        } else {
+          badge.className = "badge bad";
+          badge.textContent = "TAMPERED #" + brokenIdx.join(",");
+        }
+        renderAudit(brokenIdx);
+        return ok;
+      }
+
+      function getCurrentProfile() {
+        return PROFILES[document.getElementById("clearanceSelect").value];
+      }
+
+      function getCurrentActor() {
+        const [id, role] = document.getElementById("actorSelect").value.split("|");
+        return { id, role };
+      }
+
+      function nodeColor(type) {
+        if (type === "Asset") return "#00f0ff";
+        if (type === "SensorNode") return "#f59e0b";
+        if (type === "Mission") return "#10b981";
+        if (type === "SupplyOrder") return "#38bdf8";
+        return "#94a3b8";
+      }
+
+      function renderAll() {
+        const profile = getCurrentProfile();
+        const visibleNodes = nodes.filter((n) => dominates(profile, n.marking));
+        const visibleIds = new Set(visibleNodes.map((n) => n.id));
+        const visibleLinks = LINKS.filter(
+          (l) => dominates(profile, l.marking) && visibleIds.has(l.from) && visibleIds.has(l.to)
+        );
+        if (!visibleIds.has(selectedId) && visibleNodes.length > 0) {
+          selectedId = visibleNodes[0].id;
+        }
+
+        document.getElementById("graphStats").textContent =
+          visibleNodes.length + " düğüm · " + visibleLinks.length + " kenar";
+
+        renderGraph(visibleNodes, visibleLinks);
+        renderInspector(profile, visibleNodes);
+        renderMiniMap(visibleNodes);
+        renderTimeline(visibleNodes);
+        renderProposals();
+      }
+
+      function renderGraph(visibleNodes, visibleLinks) {
+        const svg = document.getElementById("graphSvg");
+        const byId = Object.fromEntries(visibleNodes.map((n) => [n.id, n]));
+        let html = "";
+        for (const l of visibleLinks) {
+          const a = byId[l.from];
+          const b = byId[l.to];
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2 - 6;
+          html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${nodeColor(b.type)}" stroke-opacity="0.55" stroke-width="2" />`;
+          html += `<text x="${mx}" y="${my}" fill="#64748b" font-family="ui-monospace,monospace" font-size="9.5" text-anchor="middle">${l.type}</text>`;
+        }
+        for (const n of visibleNodes) {
+          const active = n.id === selectedId;
+          const col = nodeColor(n.type);
+          html += `<g data-id="${n.id}" style="cursor:pointer;">`;
+          if (active) {
+            html += `<circle cx="${n.x}" cy="${n.y}" r="30" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-width="1.4" stroke-dasharray="4 3" />`;
+          }
+          html += `<circle cx="${n.x}" cy="${n.y}" r="21" fill="#0b1324" stroke="${col}" stroke-width="${active ? 3 : 2}" />`;
+          html += `<text x="${n.x}" y="${n.y + 4}" fill="${col}" font-family="ui-monospace,monospace" font-size="9.5" font-weight="700" text-anchor="middle">${n.type.slice(0, 3).toUpperCase()}</text>`;
+          html += `<text x="${n.x}" y="${n.y + 37}" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11" font-weight="700" text-anchor="middle">${n.label}</text>`;
+          html += `</g>`;
+        }
+        svg.innerHTML = html;
+        svg.querySelectorAll("g[data-id]").forEach((g) => {
+          g.addEventListener("click", () => {
+            selectedId = g.getAttribute("data-id");
+            renderAll();
+          });
+        });
+      }
+
+      function renderInspector(profile, visibleNodes) {
+        const node = visibleNodes.find((n) => n.id === selectedId);
+        const box = document.getElementById("inspectorBox");
+        const badge = document.getElementById("markingBadge");
+        if (!node) {
+          badge.textContent = "NO ACCESS";
+          box.innerHTML = `<div class="kv-key">status</div><div><span class="redacted">[REDACTED]</span></div>`;
+          return;
+        }
+        badge.textContent = `${node.marking.level} {${node.marking.comps.join(",")}}`;
+        let rows = `
+          <div class="kv-key">object_id</div><div>${node.id}</div>
+          <div class="kv-key">object_type</div><div>${node.type}</div>
+          <div class="kv-key">lineage_sources</div><div>${node.lineage.join(", ")}</div>
+        `;
+        for (const [k, v] of Object.entries(node.props)) {
+          const req = node.cellMarkings[k] || node.marking;
+          const allowed = dominates(profile, req);
+          rows += `<div class="kv-key">${k}</div><div>${allowed ? v : '<span class="redacted">[REDACTED]</span>'}</div>`;
+        }
+        box.innerHTML = rows;
+      }
+
+      function renderMiniMap(visibleNodes) {
+        const svg = document.getElementById("mapSvg");
+        let html = `<rect width="240" height="96" rx="6" fill="#040812"/>`;
+        html += `<path d="M0 30 Q60 12 120 26 T240 22" fill="none" stroke="#1e3a5f" stroke-width="1"/>`;
+        html += `<path d="M0 64 Q80 48 160 66 T240 58" fill="none" stroke="#1e3a5f" stroke-width="1"/>`;
+        for (const n of visibleNodes) {
+          const col = nodeColor(n.type);
+          const r = n.id === selectedId ? 6.5 : 4;
+          html += `<circle cx="${n.mx}" cy="${n.my}" r="${r}" fill="${col}" fill-opacity="0.9" />`;
+          if (n.id === selectedId) {
+            html += `<circle cx="${n.mx}" cy="${n.my}" r="12" fill="none" stroke="${col}" stroke-width="1" stroke-opacity="0.6" />`;
+          }
+        }
+        svg.innerHTML = html;
+      }
+
+      function renderTimeline(visibleNodes) {
+        const box = document.getElementById("timelineBox");
+        const sorted = [...visibleNodes].sort((a, b) => a.time.localeCompare(b.time));
+        box.innerHTML = sorted
+          .map(
+            (n) =>
+              `<div class="timeline-item ${n.id === selectedId ? "active" : ""}" data-id="${n.id}">
+                 <span>${n.time}Z · ${n.label}</span>
+                 <span style="color:${nodeColor(n.type)}">${n.type}</span>
+               </div>`
+          )
+          .join("");
+        box.querySelectorAll(".timeline-item").forEach((el) => {
+          el.addEventListener("click", () => {
+            selectedId = el.getAttribute("data-id");
+            renderAll();
+          });
+        });
+      }
+
+      function renderProposals() {
+        const list = document.getElementById("proposalList");
+        const pending = proposals.filter((p) => p.status === "PENDING_APPROVAL").length;
+        document.getElementById("proposalCount").textContent = pending + " bekliyor";
+        if (!proposals.length) {
+          list.innerHTML = `<div class="note">Henüz önerilen aksiyon yok.</div>`;
+          return;
+        }
+        list.innerHTML = proposals
+          .map((p) => {
+            const cls = p.status === "EXECUTED" ? "ok" : p.status === "REJECTED" ? "bad" : "warn";
+            const actions =
+              p.status === "PENDING_APPROVAL"
+                ? `<div style="display:flex;gap:6px;margin-top:6px;">
+                     <button class="emerald" data-approve="${p.id}">Onayla</button>
+                     <button class="danger" data-reject="${p.id}">Reddet</button>
+                   </div>`
+                : "";
+            return `<div class="proposal-item">
+              <div class="row">
+                <strong>${p.id} · ${p.action} → ${p.target}</strong>
+                <span class="badge ${cls}">${p.status}</span>
+              </div>
+              <div style="color:#94a3b8;margin-top:4px;">öneren: ${p.proposedBy} | hedef: ${p.param} | dry-run: ${p.impact}</div>
+              ${actions}
+            </div>`;
+          })
+          .join("");
+        list.querySelectorAll("button[data-approve]").forEach((btn) => {
+          btn.addEventListener("click", () => resolveProposal(btn.getAttribute("data-approve"), true));
+        });
+        list.querySelectorAll("button[data-reject]").forEach((btn) => {
+          btn.addEventListener("click", () => resolveProposal(btn.getAttribute("data-reject"), false));
+        });
+      }
+
+      function renderAudit(brokenIdx = []) {
+        const list = document.getElementById("auditList");
+        list.innerHTML = [...auditChain]
+          .reverse()
+          .map((e) => {
+            const bad = brokenIdx.includes(e.index);
+            return `<div class="audit-item ${bad ? "tampered" : ""}">
+              <div style="display:flex;justify-content:space-between;gap:6px;">
+                <strong style="color:${bad ? "#fda4af" : "#7defff"}">#${e.index} · ${e.event}</strong>
+                <span style="color:#64748b">${e.ts}</span>
+              </div>
+              <div style="color:#cbd5e1;margin-top:2px;">${e.actor}: ${e.detail}</div>
+              <div style="color:#64748b;font-size:0.68rem;">hash: ${e.hash.slice(0, 22)}...</div>
+            </div>`;
+          })
+          .join("");
+      }
+
+      async function resolveProposal(pid, approve) {
+        const actor = getCurrentActor();
+        const prop = proposals.find((p) => p.id === pid);
+        const msg = document.getElementById("statusMsg");
+        if (!prop || prop.status !== "PENDING_APPROVAL") return;
+        if (actor.role !== "commander") {
+          msg.textContent = "REDDEDİLDİ: Yalnızca 'commander' rolü HITL onay verebilir.";
+          msg.style.color = "#fda4af";
+          await appendAudit(actor.id, "HITL_DENIED", `rol yetersiz (${pid})`);
+          return;
+        }
+        if (prop.action === "reroute_asset" && prop.proposedBy === actor.id) {
+          msg.textContent = "GÖREV AYRILIĞI İHLALİ: Öneriyi oluşturan aktör kendi önerisini onaylayamaz.";
+          msg.style.color = "#fda4af";
+          await appendAudit(actor.id, "SOD_VIOLATION", `self-approve reddedildi (${pid})`);
+          return;
+        }
+        prop.status = approve ? "EXECUTED" : "REJECTED";
+        if (approve) {
+          const target = nodes.find((n) => n.id === prop.target);
+          if (target) {
+            if (prop.action === "reroute_asset") {
+              target.props.status = "REROUTED";
+              target.props.last_known_region = prop.param;
+            } else {
+              target.props.status = "TASKED";
+              target.props.target_region = prop.param;
+            }
+          }
+          msg.textContent = `UYGULANDI: ${pid} (${actor.id} onayladı).`;
+          msg.style.color = "#6ee7b7";
+          await appendAudit(actor.id, "ACTION_EXECUTED", `${prop.action} -> ${prop.param}`);
+        } else {
+          msg.textContent = `REDDEDİLDİ: ${pid} (${actor.id}).`;
+          msg.style.color = "#fcd34d";
+          await appendAudit(actor.id, "ACTION_REJECTED", `${pid} reddedildi`);
+        }
+        renderAll();
+      }
+
+      document.getElementById("clearanceSelect").addEventListener("change", async () => {
+        const p = getCurrentProfile();
+        await appendAudit(getCurrentActor().id, "CLEARANCE_SWITCH", `${p.level} {${p.comps.join(",")}}`);
+        renderAll();
+      });
+
+      document.getElementById("proposeBtn").addEventListener("click", async () => {
+        const actor = getCurrentActor();
+        const action = document.getElementById("actionType").value;
+        const param = document.getElementById("actionParam").value.trim() || "Guvenli-Liman-B";
+        const target = action === "reroute_asset" ? "asset-kuzey-1" : "sensor-sar-07";
+        const profile = getCurrentProfile();
+        const targetNode = nodes.find((n) => n.id === target);
+        const msg = document.getElementById("statusMsg");
+        if (!targetNode || !dominates(profile, targetNode.marking)) {
+          msg.textContent = `ERİŞİM REDDEDİLDİ: Mevcut yetki (${profile.level}) '${target}' nesnesini göremiyor.`;
+          msg.style.color = "#fda4af";
+          await appendAudit(actor.id, "PROPOSE_DENIED", `hedef yetkisiz (${target})`);
+          return;
+        }
+        const pid = "prop-" + String(proposals.length + 1).padStart(3, "0");
+        proposals.unshift({
+          id: pid,
+          action,
+          target,
+          param,
+          proposedBy: actor.id,
+          impact: target === "asset-kuzey-1" ? "2 bağlantılı nesne etkilenecek" : "1 sensör penceresi ayrılacak",
+          status: "PENDING_APPROVAL",
+        });
+        msg.textContent = `SİMÜLE EDİLDİ: ${pid} oluşturuldu, HITL onayı bekleniyor.`;
+        msg.style.color = "#7defff";
+        await appendAudit(actor.id, "ACTION_PROPOSED", `${action} (${pid}) -> ${param}`);
+        renderProposals();
+      });
+
+      document.getElementById("verifyBtn").addEventListener("click", verifyAuditChain);
+
+      document.getElementById("tamperBtn").addEventListener("click", async () => {
+        if (!auditChain.length) return;
+        auditChain[0].detail = "KURCALANMIS_KAYIT";
+        tampered = true;
+        await verifyAuditChain();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", async () => {
+        nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
+        proposals = [];
+        auditChain = [];
+        tampered = false;
+        selectedId = "obs-osint-101";
+        document.getElementById("statusMsg").textContent = "Durum sıfırlandı.";
+        document.getElementById("statusMsg").style.color = "#94a3b8";
+        await appendAudit("system", "GENESIS", "Air-gapped ontoloji oturumu başlatıldı");
+        await verifyAuditChain();
+        renderAll();
+      });
+
+      // Init
+      (async () => {
+        const badge = document.getElementById("cryptoBadge");
+        badge.textContent = (window.crypto && window.crypto.subtle) ? "WEBCRYPTO SHA-256" : "LOCAL HASH FALLBACK";
+        await appendAudit("system", "GENESIS", "Air-gapped ontoloji oturumu başlatıldı");
+        renderAll();
+      })();
+    })();
+  </script>
+</body>
+</html>
