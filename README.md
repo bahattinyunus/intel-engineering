@@ -222,3 +222,10 @@ Opsiyonel Docker Compose laboratuvarı ve tüm servis portları için [examples/
 - [x] `GLOSSARY.md`, `CONTRIBUTING.md` ve `.github/workflows/ci.yml` otomatik CI hattı
 - [ ] `docker-compose.yml` servislerini canlı `abac_policy.rego` ve Python çekirdeğine bağlayan entegrasyon betiği
 - [ ] `AI-FDE` şema kayması (*schema drift*) otomatik yama üreten örnek sandbox demosu
+
+---
+
+<p align="center">
+  <em>“İnsan bu dünyaya ilim ve dua vasıtasıyla tekemmül etmek için gelmiştir.”</em><br>
+  <sub>— Bediüzzaman Said Nursî</sub>
+</p>
