@@ -12,6 +12,9 @@ Bu klasör, `intel-engineering` mimari dokümanlarında anlatılan kavramların 
 | [mini-ontology-engine/](mini-ontology-engine/engine.py) | Sıfır dış bağımlılıklı ontoloji çekirdeği (ABAC/MAC, LUB, graf gezinme, çift-zamanlı `as_of`, geri alınabilir `unmerge`, MCP, HITL, SHA-256 audit) | Python 3.12+ |
 | [entity-resolution-lab/](entity-resolution-lab/fellegi_sunter.py) | Fellegi-Sunter log-olabilirlik ağırlıkları, Jaro-Winkler, Haversine ve kinematik *spoofing* engeli benchmark laboratuvarı | Python 3.12+ |
 | [agent-evals-harness/](agent-evals-harness/eval_runner.py) | 4 katmanlı Ajan `Evals` ve `ABAC Leakage Rate = 0%` kırmızı takım test çerçevesi | Python 3.12+ |
+| [opa-integration/](opa-integration/opa_bridge.py) | Canlı OPA (`abac_policy.rego`) fail-closed PDP köprüsü, Docker Compose port sağlık kontrolü ve air-gapped stub | Python 3.12+ |
+| [ai-fde-sandbox/](ai-fde-sandbox/ai_fde_sandbox.py) | 6 aşamalı `AI-FDE` şema kayması algılama, aday yama, etiket gevşetme engeli, canary ve rollback demosu | Python 3.12+ |
+| [k-llm-router/](k-llm-router/router.py) | MAC/ABAC veri sızıntısı korumalı ve DDIL/air-gapped düşüşlü `k-LLM` egemen model yönlendirici | Python 3.12+ |
 | [../dashboard/index.html](../dashboard/index.html) | Harici CDN gerektirmeyen etkileşimli *air-gapped* web komuta ve ontoloji paneli | Modern tarayıcı |
 
 ---
@@ -29,6 +32,15 @@ python examples/entity-resolution-lab/fellegi_sunter.py
 
 # 4 Katmanlı Ajan Evals ve ABAC Kırmızı Takım Testleri
 python examples/agent-evals-harness/eval_runner.py
+
+# Canlı OPA (abac_policy.rego) & Docker Compose Entegrasyon Köprüsü
+python examples/opa-integration/opa_bridge.py
+
+# AI-FDE Şema Kayması Otomatik Yama Sandbox Demosu
+python examples/ai-fde-sandbox/ai_fde_sandbox.py
+
+# k-LLM Egemen Model Yönlendirici Demosu
+python examples/k-llm-router/router.py
 
 # Tüm otomatik test paketini çalıştır
 python -m pytest -v

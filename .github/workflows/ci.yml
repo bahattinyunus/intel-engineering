@@ -30,6 +30,15 @@ jobs:
       - name: Run 4-layer agent evals harness
         run: python examples/agent-evals-harness/eval_runner.py
 
+      - name: Run OPA and Docker Compose integration bridge
+        run: python examples/opa-integration/opa_bridge.py
+
+      - name: Run AI-FDE schema drift sandbox demo
+        run: python examples/ai-fde-sandbox/ai_fde_sandbox.py
+
+      - name: Run k-LLM sovereign model router demo
+        run: python examples/k-llm-router/router.py
+
       - name: Run pytest suite
         run: python -m pytest -v
 

@@ -168,9 +168,18 @@ intel-engineering/
     ├── entity-resolution-lab/
     │   ├── fellegi_sunter.py
     │   └── test_fellegi_sunter.py
-    └── agent-evals-harness/
-        ├── eval_runner.py
-        └── test_evals.py
+    ├── agent-evals-harness/
+    │   ├── eval_runner.py
+    │   └── test_evals.py
+    ├── opa-integration/
+    │   ├── opa_bridge.py
+    │   └── test_opa_bridge.py
+    ├── ai-fde-sandbox/
+    │   ├── ai_fde_sandbox.py
+    │   └── test_ai_fde_sandbox.py
+    └── k-llm-router/
+        ├── router.py
+        └── test_router.py
 ```
 
 ---
@@ -189,7 +198,16 @@ python examples/entity-resolution-lab/fellegi_sunter.py
 # 3. 4 Katmanlı Ajan Evals ve ABAC Kırmızı Takım Test Çerçevesi
 python examples/agent-evals-harness/eval_runner.py
 
-# 4. Tüm otomatik test paketi
+# 4. Canlı OPA (abac_policy.rego) & Docker Compose Entegrasyon Köprüsü
+python examples/opa-integration/opa_bridge.py
+
+# 5. AI-FDE Şema Kayması (Schema Drift) Otomatik Yama Sandbox Demosu
+python examples/ai-fde-sandbox/ai_fde_sandbox.py
+
+# 6. k-LLM Egemen Model Yönlendirici ve DDIL/Air-Gap Düşüş Demosu
+python examples/k-llm-router/router.py
+
+# 7. Tüm otomatik test paketi
 python -m pytest -v
 ```
 
@@ -217,8 +235,9 @@ Opsiyonel Docker Compose laboratuvarı ve tüm servis portları için [examples/
 - [x] `examples/entity-resolution-lab/` — Fellegi-Sunter sentetik çok kaynaklı benchmark ve kinematik *spoofing* engeli
 - [x] `examples/agent-evals-harness/` — 4 katmanlı `Evals` ve `ABAC Leakage Rate = 0%` kırmızı takım kapısı
 - [x] `GLOSSARY.md`, `CONTRIBUTING.md` ve `.github/workflows/ci.yml` otomatik CI hattı
-- [ ] `docker-compose.yml` servislerini canlı `abac_policy.rego` ve Python çekirdeğine bağlayan entegrasyon betiği
-- [ ] `AI-FDE` şema kayması (*schema drift*) otomatik yama üreten örnek sandbox demosu
+- [x] `examples/opa-integration/` — `docker-compose.yml` servislerini canlı `abac_policy.rego` (fail-closed PDP + air-gapped stub) ve Python çekirdeğine bağlayan entegrasyon köprüsü
+- [x] `examples/ai-fde-sandbox/` — `AI-FDE` şema kayması (*schema drift*) otomatik yama üreten, etiket gevşetmeyi engelleyen ve canary/rollback destekli sandbox demosu
+- [x] `examples/k-llm-router/` — MAC/ABAC gizlilik sınırları ve DDIL/air-gapped düşüşlü `k-LLM` egemen model yönlendirici laboratuvarı
 
 ---
 
